@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>MY POS SYSTEM</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e3e8f0;--blue:#2457d6;--nav:#172554;--green:#15803d;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--nav);color:white;padding:16px max(16px,calc((100% - 1150px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}header small{opacity:.8}.wrap{max-width:1150px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}button,.tab{border:0;border-radius:9px;padding:10px 13px;font-weight:650;cursor:pointer}
+.tab{background:#e6ebf5;color:#26334d}.tab.active,.primary{background:var(--blue);color:#fff}.secondary{background:#edf1f7;color:#26334d}.danger{background:#fee4e2;color:#912018}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:12px;min-width:0}
+.stat small,.muted{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:4px}
+h2{font-size:18px;margin:0 0 13px}h3{font-size:15px;margin:0 0 10px}
+label{display:block;font-size:13px;font-weight:650;color:#475467;margin-bottom:5px}
+input,select{width:100%;padding:10px;border:1px solid #cfd7e4;border-radius:8px;background:white;color:#172033;font:inherit;min-width:0}
+.field{margin-bottom:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px}
+.right{text-align:right}.pill{font-size:12px;padding:3px 8px;border-radius:99px;background:#eaf1ff;color:#2149a6}.warning{color:#a15c00}.success{color:var(--green)}
+.hidden{display:none!important}.empty{padding:20px;text-align:center;color:var(--muted)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:7px 9px;font-size:12px}
+.notice{padding:10px 12px;border-radius:9px;background:#eff6ff;color:#1e40af;font-size:13px;margin-bottom:12px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#172033;color:white;padding:11px 16px;border-radius:10px;display:none;z-index:5;max-width:90%;text-align:center}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.wrap{padding:11px}header{padding:14px}.table-scroll{overflow-x:auto}table{min-width:600px}}
+@media print{header,nav,.no-print{display:none!important}body{background:white}.wrap{padding:0}.card{border:0}}
+</style>
+</head>
+<body>
+<header><div><h1>MY POS SYSTEM</h1><small>Personal POS · Sri Lankan Rupees (LKR)</small></div><span id="storageStatus">Offline-ready · This device</span></header>
+<div class="wrap">
+<nav class="no-print">
+<button class="tab active" data-page="dashboard">Dashboard</button>
+<button class="tab" data-page="sales">Sales</button>
+<button class="tab" data-page="products">Products & Stock</button>
+<button class="tab" data-page="history">Sales History</button>
+<button class="tab" data-page="backup">Backup</button>
+</nav>
+<section id="dashboard" class="page">
+<div class="grid">
+<div class="card stat"><small>Products</small><strong id="dProducts">0</strong></div>
+<div class="card stat"><small>Units in stock</small><strong id="dUnits">0</strong></div>
+<div class="card stat"><small>Low stock items</small><strong id="dLow">0</strong></div>
+<div class="card stat"><small>Today's sales</small><strong id="dSales">Rs. 0.00</strong></div>
+</div>
+<div class="card"><h2>Welcome to MY POS</h2><p class="muted">Start by adding your products and opening stock. Then use the Sales tab to create bills.</p><div class="actions"><button class="primary" onclick="showPage('products')">＋ Add product</button><button class="secondary" onclick="showPage('sales')">Open sales</button></div></div>
+<div class="card"><h2>Low stock alerts</h2><div id="lowList" class="muted">No low stock products.</div></div>
+</section>
+<section id="products" class="page hidden">
+<div class="card"><h2 id="productFormTitle">Add New Product</h2>
+<form id="productForm">
+<input type="hidden" id="editId">
+<div class="two">
+<div class="field"><label>Product name *</label><input id="pName" required placeholder="e.g. Samsung Galaxy"></div>
+<div class="field"><label>Category *</label><select id="pCategory"><option>Mobile Phones</option><option>Mobile Accessories</option><option>Other Products</option></select></div>
+<div class="field"><label>Purchase price (Rs.) *</label><input id="pBuy" type="number" min="0" step=".01" required></div>
+<div class="field"><label>Selling price (Rs.) *</label><input id="pSell" type="number" min="0" step=".01" required></div>
+<div class="field"><label>Opening quantity *</label><input id="pQty" type="number" min="0" step="1" value="0" required></div>
+<div class="field"><label>Low stock alert at</label><input id="pLow" type="number" min="0" step="1" value="2"></div>
+</div>
+<div class="field" id="imeiField"><label>IMEI / Serial numbers (one per line for phones)</label><textarea id="pImei" rows="3" style="width:100%;padding:10px;border:1px solid #cfd7e4;border-radius:8px" placeholder="Enter one unique IMEI per phone unit"></textarea><small class="muted">For Mobile Phones, the number of IMEIs must equal the opening quantity.</small></div>
+<div class="actions"><button class="primary" type="submit">Save product</button><button class="secondary" type="button" id="cancelEdit">Clear form</button></div>
+</form></div>
+<div class="card"><h2>Inventory</h2><div class="two"><div class="field"><label>Search</label><input id="productSearch" placeholder="Name or IMEI"></div><div class="field"><label>Filter category</label><select id="productFilter"><option>All</option><option>Mobile Phones</option><option>Mobile Accessories</option><option>Other Products</option><option>Low Stock</option></select></div></div>
+<div class="table-scroll"><table><thead><tr><th>Product</th><th>Category</th><th>Qty</th><th>Buy</th><th>Sell</th><th>IMEI count</th><th>Actions</th></tr></thead><tbody id="productRows"></tbody></table></div></div>
+<div class="card"><h2>Stock adjustment</h2><div class="two">
+<div class="field"><label>Product</label><select id="adjustProduct"></select></div>
+<div class="field"><label>Movement</label><select id="adjustType"><option value="in">Stock In</option><option value="out">Stock Out / Damage</option></select></div>
+<div class="field"><label>Quantity</label><input id="adjustQty" type="number" min="1" step="1"></div>
+<div class="field"><label>Reason / reference</label><input id="adjustNote" placeholder="Supplier / damaged / note"></div>
+</div><button class="primary" id="adjustBtn">Update stock</button><p class="muted" style="font-size:12px">Phone stock-in requires adding the phone with its IMEI using the product form. Phone stock-out here is blocked if IMEI tracking would become inconsistent.</p></div>
+</section>
+<section id="sales" class="page hidden">
+<div class="two">
+<div class="card"><h2>New sale</h2><div class="field"><label>Find product</label><input id="saleSearch" placeholder="Search product"></div><div id="saleProductList"></div></div>
+<div class="card"><h2>Cart</h2><div id="cartLines" class="muted">Cart is empty.</div>
+<div class="field" style="margin-top:12px"><label>Discount (Rs.)</label><input id="saleDiscount" type="number" min="0" value="0"></div>
+<div class="row"><span class="muted">Subtotal</span><strong id="saleSubtotal">Rs. 0.00</strong></div><div class="row"><span class="muted">Total</span><strong id="saleTotal">Rs. 0.00</strong></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<h3>Split payment</h3><div class="two">
+<div class="field"><label>Cash</label><input class="payment" id="payCash" type="number" min="0" value="0"></div>
+<div class="field"><label>Card</label><input class="payment" id="payCard" type="number" min="0" value="0"></div>
+<div class="field"><label>Bank transfer</label><input class="payment" id="payBank" type="number" min="0" value="0"></div>
+<div class="field"><label>Credit / pending</label><input class="payment" id="payCredit" type="number" min="0" value="0"></div>
+</div><p id="paymentStatus" class="notice">Enter payment amounts.</p><button class="primary" id="completeSale" disabled>Complete sale</button><button class="secondary" id="clearCart">Clear cart</button></div>
+</div></section>
+<section id="history" class="page hidden"><div class="card"><h2>Sales history</h2><div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th></tr></thead><tbody id="salesRows"></tbody></table></div></div></section>
+<section id="backup" class="page hidden"><div class="card"><h2>Data backup & restore</h2><div class="notice">Backup is important. This version stores data in this browser on this device. Export a backup regularly and keep it somewhere safe.</div><div class="actions"><button class="primary" id="exportBtn">Download backup</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer">Restore backup<input type="file" id="restoreFile" accept="application/json" style="display:none"></label></div><p class="muted">Restoring replaces the current products and sales data with the backup file.</p></div></section>
+</div><div id="toast"></div>
+<script>
+(()=>{
+'use strict';
+const KEY='my_pos_system_v1';
+let db={products:[],sales:[],movements:[]},cart=[];
+const $=id=>document.getElementById(id),fmt=n=>'Rs. '+Number(n||0).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast('Could not save. Browser storage may be full or unavailable.');return false}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&Array.isArray(x.products)&&Array.isArray(x.sales))db=x}catch(e){toast('Saved data could not be read.')} }
+window.showPage=showPage;
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==p));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===p));render()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function render(){
+$('dProducts').textContent=db.products.length;$('dUnits').textContent=db.products.reduce((a,p)=>a+p.qty,0);
+$('dLow').textContent=db.products.filter(p=>p.qty<=p.low).length;
+const today=new Date().toDateString();$('dSales').textContent=fmt(db.sales.filter(s=>new Date(s.time).toDateString()===today).reduce((a,s)=>a+s.total,0));
+const lows=db.products.filter(p=>p.qty<=p.low);$('lowList').innerHTML=lows.length?lows.map(p=>`<div style="padding:7px 0;border-bottom:1px solid var(--line)">${esc(p.name)} — <b class="warning">${p.qty} left</b></div>`).join(''):'No low stock products.';
+renderProducts();renderSaleProducts();renderCart();renderHistory();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('pCategory').addEventListener('change',()=>$('imeiField').classList.toggle('hidden',$('pCategory').value!=='Mobile Phones'));
+$('productForm').addEventListener('submit',e=>{
+e.preventDefault();const id=$('editId').value,name=$('pName').value.trim(),cat=$('pCategory').value,buy=Number($('pBuy').value),sell=Number($('pSell').value),qty=Number($('pQty').value),low=Number($('pLow').value);
+const imeis=$('pImei').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+if(!name||![buy,sell,qty,low].every(Number.isFinite)||buy<0||sell<0||qty<0||low<0||!Number.isInteger(qty)||!Number.isInteger(low)){toast('Check product details and quantities.');return}
+if(cat==='Mobile Phones'&&qty!==imeis.length){toast('Phone quantity must match the number of IMEI numbers.');return}
+if(new Set(imeis).size!==imeis.length){toast('Duplicate IMEI numbers entered.');return}
+const existing=db.products.find(p=>p.id===id);
+if(cat==='Mobile Phones'&&imeis.some(v=>db.products.some(p=>p.id!==id&&p.imeis.includes(v)))){toast('An IMEI already exists.');return}
+if(existing){if(existing.cat==='Mobile Phones'&&qty!==existing.qty){toast('For phones, edit quantity through a tracked stock workflow.');return}Object.assign(existing,{name,cat,buy,sell,low});}
+else{db.products.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,cat,buy,sell,qty,low,imeis});if(qty)db.movements.push({time:new Date().toISOString(),name,qty,type:'in',note:'Opening stock'});}
+if(save()){e.target.reset();$('editId').value='';$('pQty').value=0;$('pLow').value=2;$('productFormTitle').textContent='Add New Product';$('imeiField').classList.toggle('hidden',$('pCategory').value!=='Mobile Phones');render();toast('Product saved successfully.')}
+});
+$('cancelEdit').addEventListener('click',()=>{$('productForm').reset();$('editId').value='';$('pQty').value=0;$('pLow').value=2;$('productFormTitle').textContent='Add New Product';$('imeiField').classList.remove('hidden')});
+function renderProducts(){
+const q=$('productSearch').value.toLowerCase(),f=$('productFilter').value;
+const list=db.products.filter(p=>(f==='All'||p.cat===f||f==='Low Stock'&&p.qty<=p.low)&&(p.name.toLowerCase().includes(q)||p.imeis.some(i=>i.toLowerCase().includes(q))));
+$('productRows').innerHTML=list.map(p=>`<tr><td><b>${esc(p.name)}</b><br><small class="muted">${esc(p.id)}</small></td><td>${esc(p.cat)}</td><td>${p.qty}${p.qty<=p.low?' ⚠️':''}</td><td>${fmt(p.buy)}</td><td>${fmt(p.sell)}</td><td>${p.imeis.length}</td><td><div class="actions"><button class="secondary" data-edit="${esc(p.id)}">Edit</button><button class="danger" data-del="${esc(p.id)}">Delete</button></div></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No products found.</td></tr>';
+$('adjustProduct').innerHTML='<option value="">Select product</option>'+db.products.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${p.qty})</option>`).join('');
+$('productRows').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=db.products.find(x=>x.id===b.dataset.edit);$('editId').value=p.id;$('pName').value=p.name;$('pCategory').value=p.cat;$('pBuy').value=p.buy;$('pSell').value=p.sell;$('pQty').value=p.qty;$('pLow').value=p.low;$('pImei').value=p.imeis.join('\n');$('imeiField').classList.toggle('hidden',p.cat!=='Mobile Phones');$('productFormTitle').textContent='Edit Product';window.scrollTo({top:0,behavior:'smooth'})});
+$('productRows').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Delete this product? Existing sales history remains.')){db.products=db.products.filter(x=>x.id!==b.dataset.del);save();render();toast('Product deleted')}})
+}
+$('productSearch').addEventListener('input',renderProducts);$('productFilter').addEventListener('change',renderProducts);
+$('adjustBtn').onclick=()=>{const p=db.products.find(x=>x.id===$('adjustProduct').value),qty=Number($('adjustQty').value),type=$('adjustType').value;if(!p||!Number.isInteger(qty)||qty<1){toast('Select product and enter valid quantity.');return}if(type==='out'&&qty>p.qty){toast('Not enough stock.');return}if(p.cat==='Mobile Phones'){toast('Phone stock adjustments require individual IMEI tracking; this basic version blocks them.');return}p.qty+=type==='in'?qty:-qty;db.movements.push({time:new Date().toISOString(),name:p.name,qty,type,note:$('adjustNote').value});if(save()){render();$('adjustQty').value='';$('adjustNote').value='';toast('Stock updated')}};
+function renderSaleProducts(){const q=$('saleSearch').value.toLowerCase();$('saleProductList').innerHTML=db.products.filter(p=>p.name.toLowerCase().includes(q)&&p.qty>0).map(p=>`<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div><b>${esc(p.name)}</b><br><small class="muted">${p.qty} in stock · ${fmt(p.sell)}</small></div><button class="primary" data-add="${esc(p.id)}">Add</button></div>`).join('')||'<div class="empty">No available products. Add stock first.</div>';$('saleProductList').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const p=db.products.find(x=>x.id===b.dataset.add),c=cart.find(x=>x.id===p.id);if(c){if(c.qty>=p.qty){toast('Not enough stock');return}c.qty++}else cart.push({id:p.id,name:p.name,price:p.sell,qty:1});renderCart()})}
+$('saleSearch').addEventListener('input',renderSaleProducts);
+function subtotal(){return cart.reduce((a,x)=>a+x.price*x.qty,0)}
+function total(){return Math.max(0,subtotal()-Math.min(subtotal(),Math.max(0,Number($('saleDiscount').value)||0)))}
+function renderCart(){ $('cartLines').innerHTML=cart.length?cart.map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(x.name)}</b><br><small class="muted">${fmt(x.price)} each</small></div><div class="actions"><button class="secondary" data-minus="${esc(x.id)}">−</button><b>${x.qty}</b><button class="secondary" data-plus="${esc(x.id)}">+</button><button class="danger" data-remove="${esc(x.id)}">×</button></div></div>`).join(''):'Cart is empty.';
+$('cartLines').querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>{const x=cart.find(y=>y.id===b.dataset.minus);x.qty--;if(!x.qty)cart=cart.filter(y=>y.id!==x.id);renderCart()});
+$('cartLines').querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{const x=cart.find(y=>y.id===b.dataset.plus),p=db.products.find(y=>y.id===x.id);if(x.qty>=p.qty){toast('Not enough stock');return}x.qty++;renderCart()});
+$('cartLines').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart=cart.filter(y=>y.id!==b.dataset.remove);renderCart()});
+$('saleSubtotal').textContent=fmt(subtotal());$('saleTotal').textContent=fmt(total());paymentStatus()}
+function paymentStatus(){const paid=['payCash','payCard','payBank','payCredit'].reduce((a,id)=>a+Math.max(0,Number($(id).value)||0),0),diff=paid-total(),ok=cart.length&&Math.abs(diff)<.005;$('paymentStatus').textContent=ok?'Payment matches total. Ready to complete.':diff<0?'Still due: '+fmt(-diff):diff>0?'Excess payment: '+fmt(diff):'Add products to the cart.';$('completeSale').disabled=!ok;$('completeSale').style.opacity=ok?'1':'.5'}
+$('saleDiscount').addEventListener('input',renderCart);document.querySelectorAll('.payment').forEach(x=>x.addEventListener('input',paymentStatus));
+$('clearCart').onclick=()=>{cart=[];$('saleDiscount').value=0;['payCash','payCard','payBank','payCredit'].forEach(id=>$(id).value=0);renderCart()};
+$('completeSale').onclick=()=>{if(!cart.length)return;const pays=['payCash','payCard','payBank','payCredit'].map(id=>Number($(id).value)||0);if(Math.abs(pays.reduce((a,b)=>a+b,0)-total())>.005)return;for(const c of cart){const p=db.products.find(x=>x.id===c.id);if(!p||p.qty<c.qty){toast('Stock changed. Please review cart.');return}}
+const sale={invoice:'INV-'+Date.now(),time:new Date().toISOString(),items:cart.map(x=>({...x})),subtotal:subtotal(),discount:Number($('saleDiscount').value)||0,total:total(),payments:pays};cart.forEach(c=>{const p=db.products.find(x=>x.id===c.id);p.qty-=c.qty;if(p.cat==='Mobile Phones'&&p.imeis.length)p.imeis.splice(0,c.qty)});db.sales.push(sale);if(save()){cart=[];$('saleDiscount').value=0;['payCash','payCard','payBank','payCredit'].forEach(id=>$(id).value=0);render();toast('Sale completed · '+sale.invoice);showReceipt(sale)}};
+function showReceipt(s){const w=window.open('','_blank','width=400,height=650');if(!w){toast('Allow popups to print receipt. Sale was saved.');return}w.document.write(`<html><head><title>${s.invoice}</title><style>body{font:14px monospace;max-width:320px;margin:20px auto}hr{border:0;border-top:1px dashed #555}.r{display:flex;justify-content:space-between;gap:10px;margin:7px 0}</style></head><body><h2>MY POS SYSTEM</h2><p>${s.invoice}<br>${new Date(s.time).toLocaleString()}</p><hr>${s.items.map(x=>`<div class="r"><span>${esc(x.name)} × ${x.qty}</span><b>${fmt(x.price*x.qty)}</b></div>`).join('')}<hr><div class="r"><span>Subtotal</span>${fmt(s.subtotal)}</div><div class="r"><span>Discount</span>${fmt(s.discount)}</div><h3>Total: ${fmt(s.total)}</h3><p>Cash ${fmt(s.payments[0])}<br>Card ${fmt(s.payments[1])}<br>Bank ${fmt(s.payments[2])}<br>Credit ${fmt(s.payments[3])}</p><hr><p>Thank you!</p><script>window.print()<\/script></body></html>`);w.document.close()}
+function renderHistory(){$('salesRows').innerHTML=db.sales.slice().reverse().map(s=>`<tr><td>${esc(s.invoice)}</td><td>${new Date(s.time).toLocaleString()}</td><td>${s.items.reduce((a,x)=>a+x.qty,0)}</td><td>${fmt(s.total)}</td><td>${['Cash','Card','Bank','Credit'].filter((x,i)=>s.payments[i]>0).join(', ')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No sales yet.</td></tr>'}
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...db,backupCreated:new Date().toISOString(),app:'MY POS SYSTEM'},null,2)],{type:'application/json'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='my-pos-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Backup downloaded')};
+$('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.products)||!Array.isArray(x.sales))throw Error();if(confirm('Replace current data with this backup?')){db={products:x.products,sales:x.sales,movements:Array.isArray(x.movements)?x.movements:[]};save();render();toast('Backup restored')}}catch(err){toast('Invalid backup file')}e.target.value=''};
+load();render();showPage('dashboard');
+})();
+</script>
+</body></html>
